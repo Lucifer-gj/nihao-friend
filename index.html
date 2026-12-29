@@ -1372,6 +1372,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <p class="sr-only" aria-live="polite" id="srStatus"></p>
 
+<script src="audio-data.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1551,7 +1552,7 @@
     if (!parts) return clean ? [clean] : [];
     return parts.map(function(x){ return x.trim(); }).filter(Boolean);
   }
-  function speak(text, cell, opts){
+  function speakTTS(text, cell, opts){
     opts = opts || {};
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined"){
       toast("Audio is not supported in this browser — read the pinyin out loud instead, it still counts!");
@@ -1605,6 +1606,48 @@
     if (cell){
       setTimeout(finish, Math.max(2600, String(text).length * 1100 / rate));
     }
+  }
+
+  var AUDIO_MANIFEST = window.AUDIO_MANIFEST || {};
+  var currentAudio = null;
+  function speak(text, cell, opts){
+    opts = opts || {};
+    var key = String(text).trim();
+    var files = null;
+    if (AUDIO_MANIFEST[key]) files = [AUDIO_MANIFEST[key]];
+    else {
+      var segs = splitSpeech(key);
+      if (segs.length > 1 && segs.every(function(s){ return AUDIO_MANIFEST[s]; }))
+        files = segs.map(function(s){ return AUDIO_MANIFEST[s]; });
+    }
+    if (!files){ speakTTS(text, cell, opts); return; }
+    var cleanText = key.replace(/[，。？！、…\s]/g, "");
+    var syllableMode = !!opts.syllable || cleanText.length === 1;
+    var rate = opts.extraSlow ? SPEECH_RATES.extra : (opts.rate || currentRate());
+    if (syllableMode) rate = Math.max(rate, SYLLABLE_MIN_RATE);
+    document.body.setAttribute("data-last-speak-text", key);
+    document.body.setAttribute("data-last-speak-rate", String(rate));
+    document.body.setAttribute("data-last-speak-source", "file");
+    var seq = ++speechSeq;
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (currentAudio){ try{ currentAudio.pause(); }catch(e){} currentAudio = null; }
+    if (cell) cell.classList.add("playing");
+    function finish(){ if (cell && seq === speechSeq) cell.classList.remove("playing"); }
+    function playFile(i){
+      if (seq !== speechSeq) return;
+      if (i >= files.length){ finish(); return; }
+      var a = new Audio(files[i]);
+      currentAudio = a;
+      a.playbackRate = Math.max(0.5, Math.min(1.6, rate / 0.87));
+      var done = false;
+      function next(){ if (done) return; done = true; setTimeout(function(){ playFile(i + 1); }, 140); }
+      a.onended = next;
+      a.onerror = function(){ if (seq === speechSeq){ finish(); speakTTS(text, cell, opts); } };
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function(){ if (seq === speechSeq){ finish(); speakTTS(text, cell, opts); } });
+    }
+    playFile(0);
+    if (cell) setTimeout(finish, Math.max(3000, key.length * 1200 / rate));
   }
   function speakSlow(text, cell){
     speak(text, cell, { extraSlow:true });
