@@ -1552,10 +1552,11 @@
     if (!parts) return clean ? [clean] : [];
     return parts.map(function(x){ return x.trim(); }).filter(Boolean);
   }
-  function speakTTS(text, cell, opts){
+  function speakTTS(text, cell, opts, onFail){
     opts = opts || {};
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined"){
-      toast("Audio is not supported in this browser — read the pinyin out loud instead, it still counts!");
+      if (onFail) onFail();
+      else toast("Audio is not supported in this browser — read the pinyin out loud instead, it still counts!");
       return;
     }
     refreshVoices();
@@ -1597,6 +1598,7 @@
       u.onerror = function(e){
         if (seq !== speechSeq) return;
         if (e && (e.error === "canceled" || e.error === "interrupted")) return;
+        if (onFail){ var f = onFail; onFail = null; finish(); f(); return; }
         if (i + 1 < segments.length) setTimeout(function(){ speakSegment(i + 1); }, 120);
         else finish();
       };
@@ -1625,29 +1627,39 @@
     var syllableMode = !!opts.syllable || cleanText.length === 1;
     var rate = opts.extraSlow ? SPEECH_RATES.extra : (opts.rate || currentRate());
     if (syllableMode) rate = Math.max(rate, SYLLABLE_MIN_RATE);
-    document.body.setAttribute("data-last-speak-text", key);
-    document.body.setAttribute("data-last-speak-rate", String(rate));
-    document.body.setAttribute("data-last-speak-source", "file");
-    var seq = ++speechSeq;
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    if (currentAudio){ try{ currentAudio.pause(); }catch(e){} currentAudio = null; }
-    if (cell) cell.classList.add("playing");
-    function finish(){ if (cell && seq === speechSeq) cell.classList.remove("playing"); }
-    function playFile(i){
-      if (seq !== speechSeq) return;
-      if (i >= files.length){ finish(); return; }
-      var a = new Audio(files[i]);
-      currentAudio = a;
-      a.playbackRate = Math.max(0.5, Math.min(1.6, rate / 0.87));
-      var done = false;
-      function next(){ if (done) return; done = true; setTimeout(function(){ playFile(i + 1); }, 140); }
-      a.onended = next;
-      a.onerror = function(){ if (seq === speechSeq){ finish(); speakTTS(text, cell, opts); } };
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function(){ if (seq === speechSeq){ finish(); speakTTS(text, cell, opts); } });
+    function playFiles(){
+      document.body.setAttribute("data-last-speak-text", key);
+      document.body.setAttribute("data-last-speak-rate", String(rate));
+      document.body.setAttribute("data-last-speak-source", "file");
+      var seq = ++speechSeq;
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (currentAudio){ try{ currentAudio.pause(); }catch(e){} currentAudio = null; }
+      if (cell) cell.classList.add("playing");
+      function finish(){ if (cell && seq === speechSeq) cell.classList.remove("playing"); }
+      function playFile(i){
+        if (seq !== speechSeq) return;
+        if (i >= files.length){ finish(); return; }
+        var a = new Audio(files[i]);
+        currentAudio = a;
+        a.playbackRate = Math.max(0.5, Math.min(1.6, rate / 0.87));
+        var done = false;
+        function next(){ if (done) return; done = true; setTimeout(function(){ playFile(i + 1); }, 140); }
+        a.onended = next;
+        a.onerror = function(){ if (seq === speechSeq){ finish(); speakTTS(text, cell, opts); } };
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function(){ if (seq === speechSeq){ finish(); speakTTS(text, cell, opts); } });
+      }
+      playFile(0);
+      if (cell) setTimeout(finish, Math.max(3000, key.length * 1200 / rate));
     }
-    playFile(0);
-    if (cell) setTimeout(finish, Math.max(3000, key.length * 1200 / rate));
+    refreshVoices();
+    var nativeReady = ("speechSynthesis" in window) && (zhVoices.length > 0 || !voicesChecked);
+    if (nativeReady){
+      document.body.setAttribute("data-last-speak-source", "native");
+      speakTTS(text, cell, opts, playFiles);
+    } else {
+      playFiles();
+    }
   }
   function speakSlow(text, cell){
     speak(text, cell, { extraSlow:true });
