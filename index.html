@@ -679,6 +679,21 @@
   .read-row .word-speak{margin-top:10px}
   .grammar-card h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .grammar-card h3 .word-speak{margin-top:0}
+  /* ---------- v5: real-life drills ---------- */
+  .drill-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media (max-width:1024px){.drill-grid{grid-template-columns:1fr 1fr}}
+  @media (max-width:680px){.drill-grid{grid-template-columns:1fr}}
+  .drill-card h3{font-size:20px;font-weight:800;margin:0 0 8px}
+  .drill-sub{color:var(--ink-2);font-size:14.5px;line-height:1.55;margin:0 0 16px}
+  .drill-prompt{font-size:21px;font-weight:750;line-height:1.4;min-height:58px;margin:0 0 12px}
+  .drill-answer{font-size:19px;line-height:1.6;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:0 0 14px}
+  .drill-answer .zh{font-family:var(--hanzi);font-size:24px;font-weight:700}
+  .drill-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .drill-score{color:var(--ink-3);font-size:13.5px;font-weight:700;margin:6px 0 0}
+  .cando-item{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px;font-weight:600;line-height:1.45}
+  .cando-item:last-child{border-bottom:none}
+  .cando-item input{width:20px;height:20px;margin-top:1px;accent-color:var(--jade);flex:none}
+  .cando-item.done span{color:var(--ink-3);text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -985,6 +1000,52 @@
           <p class="deck-count" id="dueLbl" style="margin-top:18px;font-size:14px"></p>
           <p class="deck-count" style="margin-top:8px;font-size:14px">Tip: say each phrase out loud before you flip. Your mouth learns faster than your eyes.</p>
         </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- REAL-LIFE DRILLS (v5) -->
+  <section class="block" id="drills" aria-labelledby="drills-h">
+    <div class="watermark" aria-hidden="true">练</div>
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker" aria-hidden="true">实战练习</div>
+        <h2 id="drills-h">Real-life drills: recall, speed, can-do</h2>
+        <p>Most apps let you recognise answers instead of recalling them, and real speech blurs word boundaries together. These three drills fix exactly that: say it from memory, hear it faster step by step, and watch what you can already do.</p>
+      </div>
+      <div class="drill-grid">
+        <div class="dash-card drill-card">
+          <h3>Say it from memory</h3>
+          <p class="drill-sub">Read the English, say the Chinese out loud <em>before</em> you reveal it. Struggling for two seconds is where the learning happens.</p>
+          <p class="drill-prompt" id="recallPrompt">…</p>
+          <p class="drill-answer" id="recallAnswer" hidden></p>
+          <div class="drill-actions">
+            <button class="btn-listen-big" type="button" id="btnRecallReveal">Reveal &amp; listen</button>
+            <button class="btn-ghost" type="button" id="btnRecallNext">Next phrase</button>
+          </div>
+          <div class="drill-actions" id="recallGrade" hidden>
+            <button class="btn-ghost" type="button" id="btnRecallGot">I said it ✓ +5 XP</button>
+            <button class="btn-ghost" type="button" id="btnRecallMiss">Not yet — show me again soon</button>
+          </div>
+          <p class="drill-score num" id="recallScore">Recalled 0 this session</p>
+        </div>
+        <div class="dash-card drill-card">
+          <h3>Speed ladder listening</h3>
+          <p class="drill-sub">The same sentence three times: extra slow, slow, then natural speed. Your ear learns where words begin and end.</p>
+          <p class="drill-prompt" id="ladderPrompt">Press play and just listen first.</p>
+          <p class="drill-answer" id="ladderAnswer" hidden></p>
+          <div class="drill-actions">
+            <button class="btn-listen-big" type="button" id="btnLadderPlay">▶ Slow → natural</button>
+            <button class="btn-ghost" type="button" id="btnLadderNext">New sentence</button>
+          </div>
+          <p class="drill-score">Tip: shadow the natural-speed round out loud, tones and all.</p>
+        </div>
+        <div class="dash-card drill-card">
+          <h3>What you can already do</h3>
+          <p class="drill-sub">Tick each one when you have said it out loud without reading. Progress you can point at beats a streak you are afraid to break.</p>
+          <div id="candoList"></div>
+          <p class="drill-score num" id="candoScore">0 of 8 can-dos</p>
+        </div>
       </div>
     </div>
   </section>
@@ -4141,6 +4202,99 @@
     dictAnswered = true; dictTotal++;
     dictFinish(typed === stripTones(dictCurrent.py), null);
   });
+
+  /* ---------------- v5: real-life drills ---------------- */
+  (function(){
+    var recallCard = null, recallCount = 0, recallRevealed = false;
+    function pickRecall(){
+      recallCard = cards[Math.floor(Math.random() * cards.length)];
+      recallRevealed = false;
+      document.getElementById("recallPrompt").textContent = "How do you say: “" + recallCard.en + "”?";
+      var ans = document.getElementById("recallAnswer");
+      ans.hidden = true; ans.innerHTML = "";
+      document.getElementById("recallGrade").hidden = true;
+    }
+    document.getElementById("btnRecallReveal").addEventListener("click", function(){
+      if (!recallCard) pickRecall();
+      var ans = document.getElementById("recallAnswer");
+      ans.innerHTML = '<span class="zh">' + recallCard.zh + '</span><br><span class="pinyin">' + recallCard.py + "</span> — " + recallCard.tip;
+      ans.hidden = false;
+      document.getElementById("recallGrade").hidden = false;
+      if (!recallRevealed){ recallRevealed = true; speak(recallCard.zh); }
+      else speak(recallCard.zh);
+    });
+    document.getElementById("btnRecallNext").addEventListener("click", pickRecall);
+    document.getElementById("btnRecallGot").addEventListener("click", function(){
+      recallCount++;
+      document.getElementById("recallScore").textContent = "Recalled " + recallCount + " this session";
+      addXp(5);
+      pickRecall();
+    });
+    document.getElementById("btnRecallMiss").addEventListener("click", function(){
+      if (recallCard){
+        state.srs[recallCard.zh] = { due: Date.now() + 10 * 60 * 1000, step: 0 };
+        save();
+        toast("Queued for review in 10 minutes. 再来一次 (zài lái yí cì) — one more time!");
+      }
+      pickRecall();
+    });
+    pickRecall();
+
+    var ladderPool = cards.filter(function(c){ return c.zh.replace(/[，。？！、…\s]/g, "").length >= 5; });
+    var ladderCard = null;
+    function pickLadder(){
+      ladderCard = ladderPool[Math.floor(Math.random() * ladderPool.length)];
+      document.getElementById("ladderPrompt").textContent = "Press play and just listen first.";
+      var ans = document.getElementById("ladderAnswer");
+      ans.hidden = true; ans.innerHTML = "";
+    }
+    document.getElementById("btnLadderNext").addEventListener("click", pickLadder);
+    document.getElementById("btnLadderPlay").addEventListener("click", function(){
+      if (!ladderCard) pickLadder();
+      var zh = ladderCard.zh;
+      var wait = Math.max(1600, zh.length * 420);
+      speak(zh, null, { rate: SPEECH_RATES.extra });
+      setTimeout(function(){ speak(zh, null, { rate: SPEECH_RATES.slow }); }, wait);
+      setTimeout(function(){
+        speak(zh, null, { rate: SPEECH_RATES.natural });
+        var ans = document.getElementById("ladderAnswer");
+        ans.innerHTML = '<span class="zh">' + zh + '</span><br><span class="pinyin">' + ladderCard.py + "</span><br>" + ladderCard.en;
+        ans.hidden = false;
+        document.getElementById("ladderPrompt").textContent = "That last one was natural speed. You heard it!";
+      }, wait * 2);
+    });
+    pickLadder();
+
+    var CANDOS = [
+      "Introduce myself and ask someone's name",
+      "Order a drink and ask for the bill",
+      "Ask how much something costs and bargain a little",
+      "Ask where the toilet / station is and understand left / right",
+      "Say what I like, what I want, and what I don't want",
+      "Tell the time and make a plan for tomorrow",
+      "Say I feel unwell and ask for help",
+      "Thank someone, apologise, and say goodbye warmly"
+    ];
+    state.cando = state.cando || {};
+    var candoList = document.getElementById("candoList");
+    function renderCando(){
+      candoList.innerHTML = CANDOS.map(function(t, i){
+        var done = !!state.cando[i];
+        return '<label class="cando-item' + (done ? " done" : "") + '"><input type="checkbox" data-cando="' + i + '"' + (done ? " checked" : "") + "><span>" + t + "</span></label>";
+      }).join("");
+      var n = CANDOS.filter(function(t, i){ return state.cando[i]; }).length;
+      document.getElementById("candoScore").textContent = n + " of " + CANDOS.length + " can-dos" + (n === CANDOS.length ? " — 你真棒 (nǐ zhēn bàng), you are doing great!" : "");
+    }
+    candoList.addEventListener("change", function(e){
+      var i = e.target.getAttribute("data-cando");
+      if (i === null) return;
+      state.cando[i] = e.target.checked;
+      save();
+      if (e.target.checked) addXp(10);
+      renderCando();
+    });
+    renderCando();
+  })();
 
   window.__resetExtra = function(){
     renderPath(); renderPhrasebook(); updateDashboard();
