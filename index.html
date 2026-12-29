@@ -531,6 +531,33 @@
     button:active{transform:none}
     .map-card:hover,.culture-card:hover{transform:none}
   }
+
+  /* ---------- AI tutor (structured, no free chat) ---------- */
+  .tutor-card{background:var(--card);border:1.5px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:30px;max-width:820px;position:relative;
+    background-image:linear-gradient(to right,rgba(198,58,42,.05) 1px,transparent 1px),linear-gradient(to bottom,rgba(198,58,42,.05) 1px,transparent 1px);background-size:56px 56px}
+  .tutor-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .tutor-mode{min-height:52px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:10px 8px;font-size:14.5px;font-weight:700;color:var(--ink-2);transition:border-color .15s ease-out,background .15s ease-out,color .15s ease-out,transform .12s ease-out}
+  .tutor-mode[aria-pressed="true"]{background:var(--seal);border-color:var(--seal);color:#fff}
+  .tutor-label{display:block;font-size:14.5px;font-weight:700;margin-bottom:8px}
+  .tutor-input{width:100%;min-height:56px;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;font:inherit;font-size:16px;color:var(--ink);background:#fff;resize:vertical}
+  .tutor-input::placeholder{color:var(--ink-3)}
+  .tutor-row{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+  .tutor-ask{min-height:52px;background:var(--seal);color:#fff;border:none;border-radius:999px;padding:13px 30px;font-size:16px;font-weight:700;box-shadow:0 12px 26px -10px rgba(198,58,42,.55);transition:background .15s ease-out,transform .12s ease-out}
+  .tutor-ask[disabled]{opacity:.55;cursor:wait}
+  .tutor-count{font-size:13.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .tutor-privacy{font-size:13.5px;color:var(--ink-3);margin-top:12px}
+  .tutor-answer{margin-top:20px;background:var(--jade-tint);border:1.5px solid var(--jade-soft);border-radius:18px;padding:22px}
+  .tutor-answer h3{font-size:15px;font-weight:800;color:var(--jade-dark);margin-bottom:8px}
+  .tutor-answer p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+  .tutor-status{margin-top:16px;font-size:15px;color:var(--ink-2)}
+  .tutor-status.is-error{color:var(--seal-dark);font-weight:650}
+  @media (hover:hover){.tutor-mode:hover{border-color:var(--ink-3)}.tutor-mode[aria-pressed="true"]:hover{border-color:var(--seal)}.tutor-ask:hover:not([disabled]){background:var(--seal-dark)}}
+  @media (max-width:767px){
+    .tutor-card{padding:22px 18px}
+    .tutor-modes{grid-template-columns:1fr 1fr}
+    .tutor-mode{min-height:52px}
+    .tutor-ask{flex:1 1 100%}
+  }
   /* ---------- v4: dashboard, path, clinic, phrasebook, grammar, speaking, reading, pinyin ---------- */
   .due-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;background:var(--jade-soft);color:var(--jade-dark);font-weight:800;font-size:13.5px;border-radius:999px;padding:4px 13px;white-space:nowrap;flex:none;text-decoration:none}
   @media (max-width:1100px){.due-pill{display:none}}
@@ -1402,6 +1429,37 @@
             Listen &amp; repeat
           </button>
           <button class="today-slow" type="button" id="todayPlaySlow">Extra slow</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI TUTOR -->
+  <section class="block jade-tint" id="tutor" aria-labelledby="tutor-h">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker hanzi">问一问</div>
+        <h2 id="tutor-h">Ask the AI tutor</h2>
+        <p>Stuck on a word or a sentence? Pick what you need, type it in, and get a short answer with characters, pinyin, tone tips and an everyday example. Chinese-learning questions only — no free chat, so answers stay focused.</p>
+      </div>
+      <div class="tutor-card">
+        <div class="tutor-modes" role="group" aria-label="Choose what to ask">
+          <button class="tutor-mode" type="button" data-tutor-mode="explain" aria-pressed="true">Explain this</button>
+          <button class="tutor-mode" type="button" data-tutor-mode="example" aria-pressed="false">Give me an example</button>
+          <button class="tutor-mode" type="button" data-tutor-mode="say" aria-pressed="false">How do I say…?</button>
+          <button class="tutor-mode" type="button" data-tutor-mode="correct" aria-pressed="false">Correct my Chinese</button>
+        </div>
+        <label class="tutor-label" for="tutorInput" id="tutorLabel">Type a Chinese word or sentence</label>
+        <textarea class="tutor-input" id="tutorInput" rows="2" maxlength="200" autocomplete="off" placeholder="e.g. 慢慢来" aria-describedby="tutorCount tutorPrivacy"></textarea>
+        <div class="tutor-row">
+          <button class="tutor-ask" type="button" id="tutorAsk">Ask the tutor</button>
+          <span class="tutor-count num" id="tutorCount">0 / 200</span>
+        </div>
+        <p class="tutor-privacy" id="tutorPrivacy">Please don't type personal information (your name, address, phone). The tutor only needs the Chinese you're asking about, and answers can occasionally be wrong — double-check important phrases.</p>
+        <p class="tutor-status" id="tutorStatus" role="status" aria-live="polite" hidden></p>
+        <div class="tutor-answer" id="tutorAnswer" hidden>
+          <h3>Tutor's answer</h3>
+          <p id="tutorAnswerText"></p>
         </div>
       </div>
     </div>
@@ -4318,6 +4376,97 @@
 
   save();
   renderMastery();
+})();
+</script>
+
+<script>
+(function(){
+  "use strict";
+  /* Deploy the Worker (nihao-friend-tutor) on the rio Cloudflare account,
+     then paste its https://<name>.<subdomain>.workers.dev/ask URL here. */
+  var AI_TUTOR_ENDPOINT = "https://nihao-friend-tutor.rio-g.workers.dev/ask";
+
+  var MODES = {
+    explain: { label: "Type a Chinese word or sentence", placeholder: "e.g. 慢慢来" },
+    example: { label: "Type a Chinese word or phrase to see in a sentence", placeholder: "e.g. 好吃" },
+    say:     { label: "Type what you want to say, in English", placeholder: "e.g. Can I pay by card?" },
+    correct: { label: "Type your Chinese sentence", placeholder: "e.g. 我昨天去商店买东西了" }
+  };
+  var ERRORS = {
+    rate_limited: "You're asking very fast — give the tutor a minute, then try again.",
+    daily_limit: "The tutor has answered a lot of questions today and is resting. Please come back tomorrow — 慢慢来 (mànman lái), take your time.",
+    empty_text: "Type something first, then tap Ask.",
+    text_too_long: "That's a bit long — please keep it under 200 characters.",
+    bad_mode: "Please pick one of the four options above first.",
+    ai_unavailable: "The tutor couldn't answer just now. Please try again in a moment."
+  };
+
+  var mode = "explain";
+  var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-tutor-mode]"));
+  var input = document.getElementById("tutorInput");
+  var label = document.getElementById("tutorLabel");
+  var count = document.getElementById("tutorCount");
+  var ask = document.getElementById("tutorAsk");
+  var status = document.getElementById("tutorStatus");
+  var answerBox = document.getElementById("tutorAnswer");
+  var answerText = document.getElementById("tutorAnswerText");
+  if (!input || !ask) return;
+
+  function setStatus(msg, isError){
+    status.textContent = msg || "";
+    status.className = "tutor-status" + (isError ? " is-error" : "");
+    status.hidden = !msg;
+  }
+  buttons.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      mode = btn.getAttribute("data-tutor-mode");
+      buttons.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      label.textContent = MODES[mode].label;
+      input.placeholder = MODES[mode].placeholder;
+      input.focus();
+    });
+  });
+  input.addEventListener("input", function(){
+    count.textContent = input.value.length + " / 200";
+  });
+
+  ask.addEventListener("click", function(){
+    var text = input.value.trim();
+    if (!text){ setStatus(ERRORS.empty_text, true); input.focus(); return; }
+    if (!AI_TUTOR_ENDPOINT){
+      setStatus("The AI tutor is almost ready — it's being connected right now. Please check back soon, and keep practising with the lessons meanwhile!", false);
+      return;
+    }
+    ask.disabled = true;
+    ask.textContent = "Asking…";
+    answerBox.hidden = true;
+    setStatus("The tutor is thinking…", false);
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 30000) : null;
+    fetch(AI_TUTOR_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: mode, text: text }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(res){
+      return res.json().catch(function(){ return null; }).then(function(data){
+        if (res.ok && data && data.ok && typeof data.answer === "string"){
+          answerText.textContent = data.answer;
+          answerBox.hidden = false;
+          setStatus("", false);
+        } else {
+          var code = data && data.error && data.error.code;
+          setStatus(ERRORS[code] || "Something went wrong. Please try again in a moment.", true);
+        }
+      });
+    }).catch(function(){
+      setStatus("Couldn't reach the tutor — please check your connection and try again.", true);
+    }).then(function(){
+      if (timer) clearTimeout(timer);
+      ask.disabled = false;
+      ask.textContent = "Ask the tutor";
+    });
+  });
 })();
 </script>
 </body>
