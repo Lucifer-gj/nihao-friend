@@ -1474,9 +1474,9 @@
   function refreshVoices(){
     renderSpeedUI();
     if (!("speechSynthesis" in window)){
-      voiceSelect.innerHTML = "<option>No speech support in this browser</option>";
+      voiceSelect.innerHTML = "<option>Built-in audio — works in every browser</option>";
       voiceSelect.disabled = true;
-      voiceHint.textContent = "This browser cannot speak out loud. Read the pinyin under each phrase instead — it still counts.";
+      voiceHint.textContent = "Pronunciation audio is built into this site, so every speaker button plays in this browser too — no setup needed.";
       return;
     }
     var all = window.speechSynthesis.getVoices() || [];
@@ -1499,9 +1499,9 @@
       return;
     }
     if (!zhVoices.length){
-      voiceSelect.innerHTML = "<option>No Chinese voice found on this device</option>";
+      voiceSelect.innerHTML = "<option>Built-in audio — works in every browser</option>";
       voiceSelect.disabled = true;
-      voiceHint.textContent = "No Chinese voice found on this device, so pronunciation may sound off. Add a Chinese (Mandarin) voice in your system speech settings, then come back — the pinyin under each phrase will guide you meanwhile.";
+      voiceHint.textContent = "Pronunciation audio is built into this site, so every speaker button plays on this device too — no setup needed.";
       return;
     }
     voiceSelect.disabled = false;
