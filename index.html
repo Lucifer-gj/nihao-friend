@@ -549,6 +549,9 @@
   .tutor-answer{margin-top:20px;background:var(--jade-tint);border:1.5px solid var(--jade-soft);border-radius:18px;padding:22px}
   .tutor-answer h3{font-size:15px;font-weight:800;color:var(--jade-dark);margin-bottom:8px}
   .tutor-answer p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+  .tutor-balance{display:inline-flex;align-items:center;gap:6px;background:var(--gold-soft);color:#7c5a1c;font-weight:800;font-size:13.5px;border-radius:999px;padding:5px 13px;margin-bottom:14px}
+  .tutor-earn{margin-top:10px;font-size:14.5px}
+  .tutor-earn a{color:var(--seal-dark);font-weight:750}
   .tutor-status{margin-top:16px;font-size:15px;color:var(--ink-2)}
   .tutor-status.is-error{color:var(--seal-dark);font-weight:650}
   @media (hover:hover){.tutor-mode:hover{border-color:var(--ink-3)}.tutor-mode[aria-pressed="true"]:hover{border-color:var(--seal)}.tutor-ask:hover:not([disabled]){background:var(--seal-dark)}}
@@ -1440,9 +1443,10 @@
       <div class="sec-head">
         <div class="kicker hanzi">问一问</div>
         <h2 id="tutor-h">Ask the AI tutor</h2>
-        <p>Stuck on a word or a sentence? Pick what you need, type it in, and get a short answer with characters, pinyin, tone tips and an everyday example. Chinese-learning questions only — no free chat, so answers stay focused.</p>
+        <p>Stuck on a word or a sentence? Pick what you need, type it in, and get a short answer with characters, pinyin, tone tips and an everyday example. Your first 3 questions are free; after that each question costs 5 XP — earn XP in the lessons and drills above, then spend it here. Chinese-learning questions only, so answers stay focused.</p>
       </div>
       <div class="tutor-card">
+        <span class="tutor-balance num" id="tutorBalance">XP balance loading…</span>
         <div class="tutor-modes" role="group" aria-label="Choose what to ask">
           <button class="tutor-mode" type="button" data-tutor-mode="explain" aria-pressed="true">Explain this</button>
           <button class="tutor-mode" type="button" data-tutor-mode="example" aria-pressed="false">Give me an example</button>
@@ -1457,6 +1461,7 @@
         </div>
         <p class="tutor-privacy" id="tutorPrivacy">Please don't type personal information (your name, address, phone). The tutor only needs the Chinese you're asking about, and answers can occasionally be wrong — double-check important phrases.</p>
         <p class="tutor-status" id="tutorStatus" role="status" aria-live="polite" hidden></p>
+        <p class="tutor-earn" id="tutorEarn" hidden>Need XP? Earn 5 XP fast: <a href="#flashcards">review flashcards</a> or <a href="#lesson">finish a mini-lesson step</a>, then come back and ask.</p>
         <div class="tutor-answer" id="tutorAnswer" hidden>
           <h3>Tutor's answer</h3>
           <p id="tutorAnswerText"></p>
@@ -1498,7 +1503,7 @@
 
   /* ---------------- state + persistence (v1 compatible) ---------------- */
   var STORE_KEY = "nihao-friend-progress-v1";
-  var state = { xp:0, mastered:[], lessonDone:false, lessonsDone:{}, built:[], roleDone:false, rolesDone:{}, sentencesDone:[], measureDone:[], speechSpeed:"slow", voiceURI:"", voiceName:"", path:{}, pathDates:[], pathXp:{}, srs:{}, favorites:[], grammarDone:[], readingDone:[] };
+  var state = { xp:0, mastered:[], lessonDone:false, lessonsDone:{}, built:[], roleDone:false, rolesDone:{}, sentencesDone:[], measureDone:[], speechSpeed:"slow", voiceURI:"", voiceName:"", path:{}, pathDates:[], pathXp:{}, srs:{}, favorites:[], grammarDone:[], readingDone:[], tutorFree:3 };
   try {
     var saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (saved && typeof saved.xp === "number"){
@@ -1522,6 +1527,7 @@
       if (Array.isArray(saved.favorites)) state.favorites = saved.favorites;
       if (Array.isArray(saved.grammarDone)) state.grammarDone = saved.grammarDone;
       if (Array.isArray(saved.readingDone)) state.readingDone = saved.readingDone;
+      if (typeof saved.tutorFree === "number") state.tutorFree = Math.max(0, Math.min(3, saved.tutorFree));
     }
   } catch (e) { /* storage unavailable: keep in-memory state */ }
 
@@ -1536,7 +1542,17 @@
   function addXp(n, silent){
     state.xp += n; save();
     if (n > 0 && !silent) toast("+" + n + " XP — 好样的 (hǎoyàng de), well done!");
+    if (window.__tutorRefresh) { try { window.__tutorRefresh(); } catch (e) {} }
   }
+  /* AI tutor XP wallet: 5 XP per question, first 3 free. Charged only on success. */
+  window.__tutorWallet = {
+    balance: function(){ return { xp: state.xp, free: state.tutorFree }; },
+    charge: function(){
+      if (state.tutorFree > 0){ state.tutorFree -= 1; save(); return "free"; }
+      if (state.xp >= 5){ state.xp -= 5; save(); return "xp"; }
+      return null;
+    }
+  };
 
   /* ---------------- toast ---------------- */
   var toastEl = document.getElementById("toast"), toastTimer = null;
@@ -4362,7 +4378,7 @@
   /* ---------------- reset ---------------- */
   document.getElementById("resetProgress").addEventListener("click", function(){
     var keepSpeed = state.speechSpeed, keepVoiceURI = state.voiceURI, keepVoiceName = state.voiceName;
-    state = { xp:0, mastered:[], lessonDone:false, lessonsDone:{}, built:[], roleDone:false, rolesDone:{}, sentencesDone:[], measureDone:[], speechSpeed:keepSpeed, voiceURI:keepVoiceURI, voiceName:keepVoiceName, path:{}, pathDates:[], pathXp:{}, srs:{}, favorites:[], grammarDone:[], readingDone:[] };
+    state = { xp:0, mastered:[], lessonDone:false, lessonsDone:{}, built:[], roleDone:false, rolesDone:{}, sentencesDone:[], measureDone:[], speechSpeed:keepSpeed, voiceURI:keepVoiceURI, voiceName:keepVoiceName, path:{}, pathDates:[], pathXp:{}, srs:{}, favorites:[], grammarDone:[], readingDone:[], tutorFree:3 };
     save(); renderMastery(); renderCard();
     startLesson("hello");
     currentRole = "cafe"; restartRole();
@@ -4410,6 +4426,17 @@
   var status = document.getElementById("tutorStatus");
   var answerBox = document.getElementById("tutorAnswer");
   var answerText = document.getElementById("tutorAnswerText");
+  var balanceEl = document.getElementById("tutorBalance");
+  var earnEl = document.getElementById("tutorEarn");
+  var COST = 5;
+  function wallet(){ return window.__tutorWallet ? window.__tutorWallet.balance() : { xp: 0, free: 3 }; }
+  function refreshWallet(){
+    var w = wallet();
+    if (balanceEl) balanceEl.textContent = "⭐ " + w.xp + " XP" + (w.free > 0 ? " · " + w.free + " free question" + (w.free === 1 ? "" : "s") + " left" : " · each question costs " + COST + " XP");
+    if (!ask.disabled) ask.textContent = w.free > 0 ? "Ask the tutor · Free" : (w.xp >= COST ? "Ask the tutor · " + COST + " XP" : "Ask the tutor · need " + COST + " XP");
+    if (earnEl) earnEl.hidden = !(w.free === 0 && w.xp < COST);
+  }
+  window.__tutorRefresh = refreshWallet;
   if (!input || !ask) return;
 
   function setStatus(msg, isError){
@@ -4429,10 +4456,17 @@
   input.addEventListener("input", function(){
     count.textContent = input.value.length + " / 200";
   });
+  refreshWallet();
 
   ask.addEventListener("click", function(){
     var text = input.value.trim();
     if (!text){ setStatus(ERRORS.empty_text, true); input.focus(); return; }
+    var w = wallet();
+    if (w.free === 0 && w.xp < COST){
+      setStatus("You need " + COST + " XP to ask the tutor, and you have " + w.xp + " XP. Earn XP in the lessons and drills above — one quick drill pays for one question!", true);
+      refreshWallet();
+      return;
+    }
     if (!AI_TUTOR_ENDPOINT){
       setStatus("The AI tutor is almost ready — it's being connected right now. Please check back soon, and keep practising with the lessons meanwhile!", false);
       return;
@@ -4451,9 +4485,12 @@
     }).then(function(res){
       return res.json().catch(function(){ return null; }).then(function(data){
         if (res.ok && data && data.ok && typeof data.answer === "string"){
+          var charged = window.__tutorWallet ? window.__tutorWallet.charge() : null;
           answerText.textContent = data.answer;
           answerBox.hidden = false;
-          setStatus("", false);
+          var w2 = wallet();
+          setStatus(charged === "free" ? "That one was free — " + w2.free + " free question" + (w2.free === 1 ? "" : "s") + " left." : (charged === "xp" ? "−" + COST + " XP · balance " + w2.xp + " XP." : ""), false);
+          refreshWallet();
         } else {
           var code = data && data.error && data.error.code;
           setStatus(ERRORS[code] || "Something went wrong. Please try again in a moment.", true);
@@ -4464,7 +4501,7 @@
     }).then(function(){
       if (timer) clearTimeout(timer);
       ask.disabled = false;
-      ask.textContent = "Ask the tutor";
+      refreshWallet();
     });
   });
 })();
